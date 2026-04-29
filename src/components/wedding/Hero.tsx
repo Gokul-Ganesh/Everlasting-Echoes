@@ -1,138 +1,190 @@
-import { useEffect, useState } from "react";
-import floral from "@/assets/tpl-floral.jpg";
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "@studio-freight/lenis";
+
 import royal from "@/assets/tpl-royal.jpg";
-import minimal from "@/assets/tpl-minimal.jpg";
-import rustic from "@/assets/tpl-rustic.jpg";
+import indian from "@/assets/tpl-indian.jpg";
+import peony from "@/assets/tpl-peony.jpg";
 import garden from "@/assets/tpl-garden.jpg";
 import vintage from "@/assets/tpl-vintage.jpg";
-import peony from "@/assets/tpl-peony.jpg";
-import indian from "@/assets/tpl-indian.jpg";
-
-const TILES = [
-  floral, royal, minimal, rustic, garden, vintage, peony, indian,
-  floral, royal, minimal, rustic, garden, vintage, peony, indian,
-  floral, royal, minimal, rustic,
-];
 
 export function Hero() {
-  const [scrollY, setScrollY] = useState(0);
+  const parallaxRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    gsap.registerPlugin(ScrollTrigger);
+
+    const triggerElement = parallaxRef.current?.querySelector(
+      "[data-parallax-layers]",
+    ) as HTMLElement | null;
+
+    if (triggerElement) {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: triggerElement,
+          start: "0% 0%",
+          end: "100% 0%",
+          scrub: 0,
+        },
+      });
+
+      const layers = [
+        { layer: "1", yPercent: 70 },
+        { layer: "2", yPercent: 55 },
+        { layer: "3", yPercent: 40 },
+        { layer: "4", yPercent: 10 },
+      ];
+
+      layers.forEach((layerObj, idx) => {
+        tl.to(
+          triggerElement.querySelectorAll(
+            `[data-parallax-layer="${layerObj.layer}"]`,
+          ),
+          { yPercent: layerObj.yPercent, ease: "none" },
+          idx === 0 ? undefined : "<",
+        );
+      });
+    }
+
+    const lenis = new Lenis();
+    lenis.on("scroll", ScrollTrigger.update);
+    const tickerCb = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tickerCb);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      ScrollTrigger.getAll().forEach((st) => st.kill());
+      if (triggerElement) gsap.killTweensOf(triggerElement);
+      gsap.ticker.remove(tickerCb);
+      lenis.destroy();
+    };
   }, []);
 
   return (
-    <section className="relative h-screen w-full overflow-hidden bg-[oklch(0.12_0.02_25)]">
-      {/* 3D zooming template grid background */}
+    <section
+      ref={parallaxRef}
+      className="relative w-full bg-[oklch(0.1_0.02_25)] text-[oklch(0.985_0.012_80)]"
+    >
       <div
-        className="absolute inset-0 perspective-1000"
-        style={{ transform: `translateY(${scrollY * 0.3}px)` }}
+        data-parallax-layers
+        className="relative h-screen w-full overflow-hidden"
       >
+        {/* Layer 1 — distant skyline of templates (slowest) */}
         <div
-          className="grid h-full w-full grid-cols-4 gap-2 p-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7"
-          style={{ transform: "rotateX(8deg) scale(1.05)" }}
+          data-parallax-layer="1"
+          className="absolute inset-0 h-screen w-full"
+          style={{
+            backgroundImage: `url(${royal})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
         >
-          {TILES.map((src, i) => (
-            <div
-              key={i}
-              className="relative overflow-hidden rounded-md shadow-card"
-              style={{ aspectRatio: "3/4" }}
+          <div className="absolute inset-0 bg-[oklch(0.08_0.02_25_/_0.7)]" />
+        </div>
+
+        {/* Layer 2 — mid floral wash */}
+        <div
+          data-parallax-layer="2"
+          className="absolute inset-0 h-screen w-full opacity-50 mix-blend-screen"
+          style={{
+            backgroundImage: `url(${peony})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        />
+
+        {/* Layer 3 — Headline & CTAs */}
+        <div
+          data-parallax-layer="3"
+          className="absolute inset-0 z-10 flex h-screen w-full flex-col items-center justify-center px-6 text-center"
+        >
+          <div className="mb-6 animate-pulse-ring">
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="38" r="14" stroke="oklch(0.82 0.11 80)" strokeWidth="2" />
+              <path d="M32 24 L28 14 L32 18 L36 14 Z" fill="oklch(0.82 0.11 80)" />
+            </svg>
+          </div>
+
+          <p
+            className="animate-word mb-4 font-script text-3xl text-[oklch(0.82_0.11_80)] sm:text-5xl"
+            style={{ animationDelay: "0.1s" }}
+          >
+            ~ Two hearts. One forever. ~
+          </p>
+
+          <h1 className="font-serif text-5xl italic leading-[1.05] sm:text-7xl md:text-8xl">
+            <span
+              className="animate-word block"
+              style={{ animationDelay: "0.4s" }}
             >
-              <img
-                src={src}
-                alt=""
-                className="h-full w-full object-cover animate-zoom-cinematic"
-                style={{
-                  animationDelay: `${(i % 6) * -1.3}s`,
-                  animationDuration: `${7 + (i % 4)}s`,
-                }}
-                loading={i < 4 ? "eager" : "lazy"}
-              />
-            </div>
-          ))}
+              Begin Your
+            </span>
+            <span
+              className="animate-word block text-gradient-gold"
+              style={{ animationDelay: "0.8s" }}
+            >
+              Wedding Story
+            </span>
+          </h1>
+
+          <p
+            className="animate-word mt-6 max-w-2xl font-serif text-lg text-[oklch(0.985_0.012_80_/_0.85)] sm:text-2xl"
+            style={{ animationDelay: "1.2s" }}
+          >
+            Cinematic, animated invitation templates — designed to make your
+            "Save the Date" unforgettable.
+          </p>
+
+          <div
+            className="animate-word mt-10 flex flex-col items-center gap-4 sm:flex-row"
+            style={{ animationDelay: "1.6s" }}
+          >
+            <a
+              href="#templates"
+              className="rounded-full bg-gradient-to-r from-[oklch(0.78_0.13_22)] to-[oklch(0.82_0.11_80)] px-8 py-3 font-medium text-[oklch(0.985_0.012_80)] shadow-glow transition-transform hover:scale-105"
+            >
+              Explore Templates
+            </a>
+            <a
+              href="#features"
+              className="rounded-full border border-[oklch(0.82_0.11_80_/_0.5)] px-8 py-3 font-medium text-[oklch(0.985_0.012_80)] backdrop-blur-sm transition-colors hover:bg-[oklch(0.82_0.11_80_/_0.1)]"
+            >
+              How it Works
+            </a>
+          </div>
         </div>
-      </div>
 
-      {/* Dark dramatic veil */}
-      <div className="absolute inset-0 bg-veil" />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, transparent 0%, oklch(0.08 0.02 25 / 0.85) 80%)",
-        }}
-      />
-
-      {/* Content */}
-      <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
-        {/* Floating ring */}
-        <div className="mb-8 animate-pulse-ring">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="38" r="14" stroke="oklch(0.82 0.11 80)" strokeWidth="2" />
-            <path d="M32 24 L28 14 L32 18 L36 14 Z" fill="oklch(0.82 0.11 80)" />
-          </svg>
-        </div>
-
-        <p
-          className="animate-word mb-6 font-script text-3xl text-[oklch(0.82_0.11_80)] sm:text-4xl"
-          style={{ animationDelay: "0.1s" }}
-        >
-          ~ A timeless invitation studio ~
-        </p>
-
-        <h1 className="flex flex-col items-center gap-2 font-serif text-5xl leading-tight text-[oklch(0.985_0.012_80)] sm:text-7xl md:flex-row md:gap-8 md:text-8xl">
-          <span className="flex flex-col md:flex-row md:gap-4">
-            {"Your Love Story".split(" ").map((w, i) => (
-              <span
-                key={w}
-                className="animate-word italic"
-                style={{ animationDelay: `${0.3 + i * 0.15}s` }}
-              >
-                {w}
-              </span>
-            ))}
-          </span>
-          <span className="hidden md:inline text-gradient-gold">·</span>
-          <span className="flex flex-wrap justify-center gap-3">
-            {"Deserves a Beautiful Invitation".split(" ").map((w, i) => (
-              <span
-                key={w}
-                className="animate-word text-gradient-gold"
-                style={{ animationDelay: `${0.9 + i * 0.12}s` }}
-              >
-                {w}
-              </span>
-            ))}
-          </span>
-        </h1>
-
+        {/* Layer 4 — foreground florals (fastest) */}
         <div
-          className="animate-word mt-10 flex flex-col items-center gap-4 sm:flex-row"
-          style={{ animationDelay: "1.8s" }}
+          data-parallax-layer="4"
+          className="pointer-events-none absolute inset-0 z-20 h-screen w-full"
         >
-          <a
-            href="#templates"
-            className="rounded-full bg-gradient-to-r from-[oklch(0.78_0.13_22)] to-[oklch(0.82_0.11_80)] px-8 py-3 font-medium text-[oklch(0.985_0.012_80)] shadow-glow transition-transform hover:scale-105"
-          >
-            Browse Templates
-          </a>
-          <a
-            href="#features"
-            className="rounded-full border border-[oklch(0.82_0.11_80_/_0.5)] px-8 py-3 font-medium text-[oklch(0.985_0.012_80)] backdrop-blur-sm transition-colors hover:bg-[oklch(0.82_0.11_80_/_0.1)]"
-          >
-            How it Works
-          </a>
+          <img
+            src={garden}
+            alt=""
+            className="absolute -bottom-16 -left-12 h-[55vh] w-auto rotate-[-8deg] rounded-2xl object-cover opacity-85 shadow-card"
+          />
+          <img
+            src={indian}
+            alt=""
+            className="absolute -bottom-20 -right-12 h-[55vh] w-auto rotate-[7deg] rounded-2xl object-cover opacity-85 shadow-card"
+          />
+          <img
+            src={vintage}
+            alt=""
+            className="absolute -top-12 right-1/4 hidden h-[28vh] w-auto rotate-[12deg] rounded-xl object-cover opacity-70 shadow-card md:block"
+          />
         </div>
-      </div>
 
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-[oklch(0.985_0.012_80_/_0.7)]">
-        <div className="flex flex-col items-center gap-2 animate-chevron">
-          <span className="text-xs uppercase tracking-[0.3em]">Scroll</span>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 z-30 -translate-x-1/2 text-[oklch(0.985_0.012_80_/_0.7)]">
+          <div className="flex flex-col items-center gap-2 animate-chevron">
+            <span className="text-xs uppercase tracking-[0.3em]">Scroll</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
         </div>
       </div>
     </section>
