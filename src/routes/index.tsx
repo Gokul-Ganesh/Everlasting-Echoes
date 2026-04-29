@@ -1,26 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Hero } from "@/components/wedding/Hero";
+import { AlbumCarousel } from "@/components/wedding/AlbumCarousel";
+import { Features } from "@/components/wedding/Features";
+import { FooterCTA } from "@/components/wedding/FooterCTA";
 
 export const Route = createFileRoute("/")({
   component: Index,
+  head: () => ({
+    meta: [
+      { title: "Forever Invitations — Beautiful Wedding Invitation Templates" },
+      {
+        name: "description",
+        content:
+          "Cinematic, animated wedding invitation templates. Floral, royal gold, minimalist and more — share your love story anywhere.",
+      },
+    ],
+  }),
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
-
 function Index() {
-  return <PlaceholderIndex />;
+  return (
+    <main className="min-h-screen bg-background">
+      <Hero />
+      <AlbumCarousel />
+      <Features />
+      <FooterCTA />
+    </main>
+  );
 }
