@@ -565,9 +565,14 @@ const CircularGallery = ({
   autoRotateSpeed = 0,
   className,
   fontClassName,
+  onItemClick,
   ...props
 }: CircularGalleryProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onItemClickRef = useRef(onItemClick);
+  useEffect(() => {
+    onItemClickRef.current = onItemClick;
+  }, [onItemClick]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -581,6 +586,7 @@ const CircularGallery = ({
     const app = new App(containerRef.current, {
       items, bend, textColor: computedColor, borderRadius,
       font: computedFont, scrollSpeed, scrollEase, autoRotateSpeed,
+      onItemClick: (i: number) => onItemClickRef.current?.(i),
     });
     return () => app.destroy();
   }, [items, bend, borderRadius, scrollSpeed, scrollEase, autoRotateSpeed, fontClassName]);
