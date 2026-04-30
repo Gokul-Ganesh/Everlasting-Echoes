@@ -10,33 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TemplatesLuminaLoveRouteImport } from './routes/templates.lumina-love'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TemplatesLuminaLoveRoute = TemplatesLuminaLoveRouteImport.update({
+  id: '/templates/lumina-love',
+  path: '/templates/lumina-love',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/templates/lumina-love': typeof TemplatesLuminaLoveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/templates/lumina-love': typeof TemplatesLuminaLoveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/templates/lumina-love': typeof TemplatesLuminaLoveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/templates/lumina-love'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/templates/lumina-love'
+  id: '__root__' | '/' | '/templates/lumina-love'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  TemplatesLuminaLoveRoute: typeof TemplatesLuminaLoveRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/templates/lumina-love': {
+      id: '/templates/lumina-love'
+      path: '/templates/lumina-love'
+      fullPath: '/templates/lumina-love'
+      preLoaderRoute: typeof TemplatesLuminaLoveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  TemplatesLuminaLoveRoute: TemplatesLuminaLoveRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
