@@ -18,7 +18,7 @@ export interface GalleryItem {
   text: string;
 }
 
-interface CircularGalleryProps extends React.HTMLAttributes<HTMLDivElement> {
+interface CircularGalleryProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onClick"> {
   items?: GalleryItem[];
   bend?: number;
   borderRadius?: number;
@@ -26,6 +26,7 @@ interface CircularGalleryProps extends React.HTMLAttributes<HTMLDivElement> {
   scrollEase?: number;
   fontClassName?: string;
   autoRotateSpeed?: number;
+  onItemClick?: (index: number) => void;
 }
 
 function debounce(func: (...args: any[]) => void, wait: number) {
