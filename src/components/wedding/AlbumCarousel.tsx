@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { CircularGallery, type GalleryItem } from "@/components/ui/circular-gallery-2";
 import {
   Dialog,
