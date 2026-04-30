@@ -55,7 +55,7 @@ export function AlbumCarousel() {
       </div>
 
       <div
-        className="relative mx-auto mt-12 h-[600px] w-full max-w-7xl px-2"
+        className="relative mx-auto mt-12 h-[70vh] min-h-[420px] w-full max-w-7xl px-2 sm:h-[600px]"
         style={{ color: "oklch(0.32 0.09 18)" }}
       >
         <CircularGallery
@@ -66,33 +66,11 @@ export function AlbumCarousel() {
           scrollEase={0.05}
           autoRotateSpeed={0.015}
           fontClassName="font-serif"
+          onItemClick={(i) => setActive(templates[i])}
         />
-      </div>
-
-      <div className="mx-auto mt-12 max-w-7xl px-6">
-        <p className="text-center text-sm uppercase tracking-[0.3em] text-[oklch(0.5_0.05_40)]">
-          Tap a template to preview
+        <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-center text-[10px] uppercase tracking-[0.3em] text-[oklch(0.5_0.05_40)] sm:text-xs">
+          Tap any template to preview · Drag to rotate
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {templates.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActive(t)}
-              className="group relative overflow-hidden rounded-xl ring-1 ring-[oklch(0.85_0.05_60)] transition hover:ring-[oklch(0.65_0.13_75)] hover:shadow-xl"
-            >
-              <img
-                src={t.image}
-                alt={t.text}
-                loading="lazy"
-                className="aspect-[3/4] w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-left">
-                <p className="font-serif text-sm text-white">{t.text}</p>
-                <p className="text-[10px] uppercase tracking-widest text-[oklch(0.85_0.12_75)]">₹2000</p>
-              </div>
-            </button>
-          ))}
-        </div>
       </div>
 
       <Dialog open={!!active} onOpenChange={(o) => !o && setActive(null)}>
