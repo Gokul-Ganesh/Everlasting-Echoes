@@ -122,9 +122,9 @@ export function AlbumCarousel() {
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   {active.demoPath ? (
                     <Button asChild className="flex-1 bg-[oklch(0.32_0.09_18)] text-[oklch(0.96_0.02_85)] hover:bg-[oklch(0.4_0.1_25)]">
-                      <Link to={active.demoPath} target="_blank">
+                      <a href={active.demoPath} target="_blank" rel="noreferrer">
                         ▶  View Demo
-                      </Link>
+                      </a>
                     </Button>
                   ) : (
                     <Button disabled className="flex-1">Demo coming soon</Button>
