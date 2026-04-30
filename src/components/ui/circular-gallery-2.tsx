@@ -329,6 +329,7 @@ class App {
   container: HTMLElement;
   scrollSpeed: number;
   autoRotateSpeed: number;
+  onItemClick?: (index: number) => void;
   scroll: { ease: number; current: number; target: number; last: number; position?: number };
   onCheckDebounce: () => void;
   renderer!: Renderer;
@@ -340,6 +341,12 @@ class App {
   medias!: Media[];
   isDown = false;
   start = 0;
+  startY = 0;
+  startTime = 0;
+  movedX = 0;
+  movedY = 0;
+  isDragging = false;
+  itemsLength = 0;
   screen!: { width: number; height: number };
   viewport!: { width: number; height: number };
   raf!: number;
@@ -347,12 +354,14 @@ class App {
   boundOnWheel!: (e: WheelEvent) => void;
   boundOnTouchDown!: (e: MouseEvent | TouchEvent) => void;
   boundOnTouchMove!: (e: MouseEvent | TouchEvent) => void;
-  boundOnTouchUp!: () => void;
+  boundOnTouchUp!: (e: MouseEvent | TouchEvent) => void;
 
   constructor(container: HTMLElement, opts: any) {
     this.container = container;
     this.scrollSpeed = opts.scrollSpeed;
     this.autoRotateSpeed = opts.autoRotateSpeed ?? 0;
+    this.onItemClick = opts.onItemClick;
+    this.itemsLength = opts.items?.length ?? 0;
     this.scroll = { ease: opts.scrollEase, current: 0, target: 0, last: 0 };
     this.onCheckDebounce = debounce(this.onCheck.bind(this), 200);
     autoBind(this);
@@ -375,6 +384,8 @@ class App {
     this.gl = this.renderer.gl;
     this.gl.clearColor(0, 0, 0, 0);
     this.container.appendChild(this.gl.canvas);
+    (this.gl.canvas as HTMLCanvasElement).style.touchAction = "pan-y";
+    (this.gl.canvas as HTMLCanvasElement).style.cursor = "grab";
   }
 
   createCamera() {
@@ -404,22 +415,73 @@ class App {
     });
   }
 
+  getEventXY(e: MouseEvent | TouchEvent) {
+    if ("touches" in e) {
+      const t = (e as TouchEvent).touches[0] || (e as TouchEvent).changedTouches[0];
+      return { x: t.clientX, y: t.clientY };
+    }
+    return { x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY };
+  }
+
   onTouchDown(e: MouseEvent | TouchEvent) {
     this.isDown = true;
+    this.isDragging = false;
+    this.movedX = 0;
+    this.movedY = 0;
+    this.startTime = Date.now();
     this.scroll.position = this.scroll.current;
-    this.start = "touches" in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
+    const { x, y } = this.getEventXY(e);
+    this.start = x;
+    this.startY = y;
   }
 
   onTouchMove(e: MouseEvent | TouchEvent) {
     if (!this.isDown) return;
-    const x = "touches" in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
-    const distance = (this.start - x) * (this.scrollSpeed * 0.025);
-    this.scroll.target = (this.scroll.position ?? 0) + distance;
+    const { x, y } = this.getEventXY(e);
+    this.movedX = x - this.start;
+    this.movedY = y - this.startY;
+    if (!this.isDragging && Math.abs(this.movedX) > 6 && Math.abs(this.movedX) > Math.abs(this.movedY)) {
+      this.isDragging = true;
+    }
+    if (this.isDragging) {
+      if ("touches" in e && e.cancelable) e.preventDefault();
+      const distance = (this.start - x) * (this.scrollSpeed * 0.025);
+      this.scroll.target = (this.scroll.position ?? 0) + distance;
+    }
   }
 
-  onTouchUp() {
+  onTouchUp(e: MouseEvent | TouchEvent) {
+    const wasDown = this.isDown;
+    const wasDragging = this.isDragging;
     this.isDown = false;
-    this.onCheck();
+    this.isDragging = false;
+    if (!wasDown) return;
+    if (!wasDragging) {
+      this.handleTap(e);
+    } else {
+      this.onCheck();
+    }
+  }
+
+  handleTap(e: MouseEvent | TouchEvent) {
+    if (!this.onItemClick || !this.medias || this.itemsLength === 0) return;
+    const rect = this.container.getBoundingClientRect();
+    const { x } = this.getEventXY(e);
+    const px = x - rect.left;
+    if (px < 0 || px > rect.width) return;
+    const ndcX = (px / rect.width) * 2 - 1;
+    const worldX = ndcX * (this.viewport.width / 2);
+    let closest = 0;
+    let minDist = Infinity;
+    this.medias.forEach((m, i) => {
+      const d = Math.abs(m.plane.position.x - worldX);
+      if (d < minDist) {
+        minDist = d;
+        closest = i;
+      }
+    });
+    const realIndex = closest % this.itemsLength;
+    this.onItemClick(realIndex);
   }
 
   onWheel(e: WheelEvent) {
@@ -469,24 +531,24 @@ class App {
     this.boundOnTouchMove = this.onTouchMove;
     this.boundOnTouchUp = this.onTouchUp;
     window.addEventListener("resize", this.boundOnResize);
-    window.addEventListener("wheel", this.boundOnWheel);
+    this.container.addEventListener("wheel", this.boundOnWheel, { passive: true });
     this.container.addEventListener("mousedown", this.boundOnTouchDown);
     window.addEventListener("mousemove", this.boundOnTouchMove);
     window.addEventListener("mouseup", this.boundOnTouchUp);
-    this.container.addEventListener("touchstart", this.boundOnTouchDown);
-    window.addEventListener("touchmove", this.boundOnTouchMove);
+    this.container.addEventListener("touchstart", this.boundOnTouchDown, { passive: true });
+    this.container.addEventListener("touchmove", this.boundOnTouchMove, { passive: false });
     window.addEventListener("touchend", this.boundOnTouchUp);
   }
 
   destroy() {
     window.cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.boundOnResize);
-    window.removeEventListener("wheel", this.boundOnWheel);
+    this.container.removeEventListener("wheel", this.boundOnWheel);
     this.container.removeEventListener("mousedown", this.boundOnTouchDown);
     window.removeEventListener("mousemove", this.boundOnTouchMove);
     window.removeEventListener("mouseup", this.boundOnTouchUp);
     this.container.removeEventListener("touchstart", this.boundOnTouchDown);
-    window.removeEventListener("touchmove", this.boundOnTouchMove);
+    this.container.removeEventListener("touchmove", this.boundOnTouchMove);
     window.removeEventListener("touchend", this.boundOnTouchUp);
     if (this.renderer && this.renderer.gl && this.renderer.gl.canvas.parentNode) {
       this.renderer.gl.canvas.parentNode.removeChild(this.renderer.gl.canvas);
