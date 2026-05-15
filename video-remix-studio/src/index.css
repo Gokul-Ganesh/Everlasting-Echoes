@@ -1,0 +1,232 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Italiana&family=Cinzel:wght@400;500;600&family=Allura&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Wedding Invitation Design System =====
+   All colors HSL. Inspired by hand-painted Indian wedding invitations:
+   warm sunset golds, deep emerald, dusty rose, ivory cream.
+*/
+
+@layer base {
+  :root {
+    /* Core palette */
+    --background: 36 40% 96%;
+    --foreground: 30 25% 18%;
+
+    /* Wedding-specific tokens */
+    --ivory: 38 50% 94%;
+    --ivory-soft: 36 45% 90%;
+    --gold: 38 65% 55%;
+    --gold-deep: 36 70% 42%;
+    --gold-soft: 40 55% 75%;
+
+    --emerald: 158 32% 38%;
+    --emerald-deep: 162 38% 28%;
+    --emerald-soft: 155 28% 55%;
+
+    --rose: 340 45% 78%;
+    --rose-deep: 345 35% 55%;
+    --blush: 350 55% 88%;
+
+    --night: 235 50% 14%;
+    --night-deep: 238 55% 8%;
+    --twilight: 250 40% 35%;
+
+    --mustard: 45 50% 70%;
+    --mustard-deep: 42 45% 50%;
+
+    /* Shadcn semantic tokens */
+    --card: 38 50% 94%;
+    --card-foreground: 30 25% 18%;
+    --popover: 38 50% 94%;
+    --popover-foreground: 30 25% 18%;
+    --primary: 36 70% 42%;
+    --primary-foreground: 38 50% 96%;
+    --secondary: 158 32% 38%;
+    --secondary-foreground: 38 50% 96%;
+    --muted: 36 30% 88%;
+    --muted-foreground: 30 15% 40%;
+    --accent: 38 65% 55%;
+    --accent-foreground: 30 25% 15%;
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 38 50% 96%;
+    --border: 36 25% 80%;
+    --input: 36 25% 80%;
+    --ring: 38 65% 55%;
+    --radius: 0.5rem;
+
+    /* Gradients */
+    --grad-sunset: linear-gradient(180deg, hsl(20 80% 70% / 0.3) 0%, hsl(35 80% 55% / 0.2) 50%, transparent 100%);
+    --grad-emerald: linear-gradient(180deg, hsl(158 32% 38%) 0%, hsl(162 38% 28%) 100%);
+    --grad-rose: linear-gradient(180deg, hsl(340 50% 82%) 0%, hsl(345 40% 72%) 100%);
+    --grad-night: linear-gradient(180deg, hsl(238 55% 8%) 0%, hsl(235 50% 14%) 50%, hsl(250 40% 25%) 100%);
+    --grad-mustard: linear-gradient(180deg, hsl(45 55% 78%) 0%, hsl(42 50% 65%) 100%);
+    --grad-gold-text: linear-gradient(180deg, hsl(48 80% 75%) 0%, hsl(38 75% 50%) 50%, hsl(35 65% 38%) 100%);
+
+    /* Shadows */
+    --shadow-soft: 0 10px 40px -10px hsl(30 30% 20% / 0.25);
+    --shadow-glow: 0 0 60px hsl(38 65% 55% / 0.4);
+    --shadow-card: 0 8px 30px -12px hsl(30 30% 20% / 0.3);
+
+    /* Transitions */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Cormorant Garamond', serif;
+    font-feature-settings: "liga", "dlig";
+    -webkit-font-smoothing: antialiased;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer utilities {
+  .font-display { font-family: 'Italiana', serif; }
+  .font-serif-body { font-family: 'Cormorant Garamond', serif; }
+  .font-cinzel { font-family: 'Cinzel', serif; letter-spacing: 0.18em; }
+  .font-script { font-family: 'Allura', cursive; }
+
+  .text-gold-gradient {
+    background: var(--grad-gold-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 20px hsl(38 80% 50% / 0.3);
+  }
+
+  .paper-texture {
+    background-image:
+      radial-gradient(hsl(30 20% 30% / 0.04) 1px, transparent 1px),
+      radial-gradient(hsl(30 20% 30% / 0.03) 1px, transparent 1px);
+    background-size: 24px 24px, 50px 50px;
+    background-position: 0 0, 12px 25px;
+  }
+
+  .emerald-paper {
+    background-color: hsl(var(--emerald));
+    background-image:
+      radial-gradient(hsl(162 38% 22% / 0.25) 1px, transparent 1px),
+      radial-gradient(hsl(155 35% 50% / 0.15) 1.5px, transparent 1.5px);
+    background-size: 20px 20px, 60px 60px;
+  }
+
+  .rose-paper {
+    background-color: hsl(var(--rose));
+    background-image:
+      radial-gradient(hsl(345 35% 55% / 0.18) 1px, transparent 1px),
+      radial-gradient(hsl(350 50% 75% / 0.2) 1.5px, transparent 1.5px);
+    background-size: 22px 22px, 55px 55px;
+  }
+
+  .mustard-paper {
+    background-color: hsl(var(--mustard));
+    background-image:
+      radial-gradient(hsl(42 45% 40% / 0.15) 1px, transparent 1px),
+      radial-gradient(hsl(45 50% 60% / 0.18) 1.5px, transparent 1.5px);
+    background-size: 22px 22px, 55px 55px;
+  }
+
+  .divider-ornament::before,
+  .divider-ornament::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, currentColor, transparent);
+    opacity: 0.5;
+  }
+  .divider-ornament {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .reveal-up {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 1.2s var(--ease-out), transform 1.2s var(--ease-out);
+  }
+  .reveal-up.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+@keyframes glow-pulse {
+  0%, 100% { filter: drop-shadow(0 0 8px hsl(38 80% 60% / 0.4)); }
+  50% { filter: drop-shadow(0 0 24px hsl(38 80% 60% / 0.7)); }
+}
+@keyframes drift {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% {
+    transform: translate3d(var(--drift, 0px), 110vh, 0) rotate(var(--rot, 360deg));
+    opacity: 0;
+  }
+}
+.animate-float-slow { animation: float-slow 6s ease-in-out infinite; }
+.animate-twinkle { animation: twinkle 3s ease-in-out infinite; }
+.animate-glow-pulse { animation: glow-pulse 4s ease-in-out infinite; }
+
+/* Firework burst keyframes — rose-gold finale */
+@keyframes fw-particle {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 24px)) scale(0.4); opacity: 0; }
+}
+@keyframes fw-flash {
+  0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+
+/* Stronger gold for hero readability over bright sunset */
+.text-gold-bright {
+  background: linear-gradient(180deg, hsl(48 95% 80%) 0%, hsl(40 90% 58%) 45%, hsl(28 80% 38%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.55)) drop-shadow(0 0 18px rgba(0,0,0,0.4));
+}
+.text-shadow-strong {
+  text-shadow: 0 2px 6px rgba(0,0,0,0.7), 0 0 18px rgba(0,0,0,0.5);
+}
+
+/* Cinematic warm dust mote drift */
+@keyframes mote-drift {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  10%  { opacity: 0.9; }
+  90%  { opacity: 0.9; }
+  100% { transform: translate3d(var(--drift, 0px), 110vh, 0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-twinkle,
+  .animate-glow-pulse { animation: none !important; }
+}

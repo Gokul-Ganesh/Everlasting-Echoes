@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Cinematic Highlands × Paris palette (HSL) */
+    --background: 30 25% 8%;
+    --foreground: 36 45% 92%;
+
+    --card: 30 20% 12%;
+    --card-foreground: 36 45% 92%;
+
+    --popover: 30 20% 12%;
+    --popover-foreground: 36 45% 92%;
+
+    --primary: 38 65% 58%;             /* rose gold */
+    --primary-foreground: 30 25% 8%;
+
+    --secondary: 350 35% 28%;          /* tartan burgundy */
+    --secondary-foreground: 36 45% 92%;
+
+    --muted: 30 15% 18%;
+    --muted-foreground: 36 20% 70%;
+
+    --accent: 145 22% 28%;             /* forest green */
+    --accent-foreground: 36 45% 92%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 36 45% 92%;
+
+    --border: 36 25% 25%;
+    --input: 30 15% 18%;
+    --ring: 38 65% 58%;
+
+    --radius: 0.75rem;
+
+    /* Bespoke tokens */
+    --gold: 42 75% 65%;
+    --gold-bright: 45 90% 75%;
+    --mist: 220 15% 75%;
+    --candle: 32 80% 62%;
+    --rose: 348 55% 70%;
+    --midnight: 230 60% 12%;
+
+    --gradient-gold: linear-gradient(135deg, hsl(42 80% 70%), hsl(38 65% 55%), hsl(45 90% 80%));
+    --gradient-mist: linear-gradient(180deg, hsl(220 20% 18% / 0) 0%, hsl(220 20% 8% / 0.85) 100%);
+    --gradient-vignette: radial-gradient(ellipse at center, transparent 40%, hsl(30 25% 4% / 0.85) 100%);
+    --gradient-letterbox: linear-gradient(180deg, hsl(30 25% 4%) 0%, transparent 8%, transparent 92%, hsl(30 25% 4%) 100%);
+
+    --shadow-cinematic: 0 30px 80px -20px hsl(30 25% 2% / 0.8);
+    --shadow-gold: 0 0 60px hsl(42 75% 65% / 0.35);
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+    font-feature-settings: "liga" 1, "dlig" 1;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .font-display { font-family: 'Cormorant Garamond', serif; font-weight: 500; letter-spacing: 0.02em; }
+  .font-script { font-family: 'Pinyon Script', 'Great Vibes', cursive; }
+  .font-sans-elegant { font-family: 'Cormorant Garamond', serif; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 400; }
+
+  .text-gold {
+    background: var(--gradient-gold);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 18px hsl(42 75% 60% / 0.45));
+  }
+
+  .gold-shimmer {
+    background: linear-gradient(110deg,
+      hsl(38 65% 50%) 0%,
+      hsl(42 80% 70%) 35%,
+      hsl(50 95% 90%) 50%,
+      hsl(42 80% 70%) 65%,
+      hsl(38 65% 50%) 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 6s linear infinite;
+  }
+
+  .vignette::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: var(--gradient-vignette);
+  }
+  .letterbox::before, .letterbox::after {
+    content: ""; position: fixed; left: 0; right: 0; height: 60px; z-index: 60;
+    background: hsl(30 25% 4%); pointer-events: none;
+  }
+  .letterbox::before { top: 0; }
+  .letterbox::after { bottom: 0; }
+
+  .grain {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.12; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='0.55'/></svg>");
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes float-up {
+  0% { transform: translateY(20vh) translateX(0) rotate(0); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translateY(-110vh) translateX(40px) rotate(360deg); opacity: 0; }
+}
+@keyframes drift {
+  0%, 100% { transform: translateX(0) translateY(0); }
+  50% { transform: translateX(30px) translateY(-20px); }
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; filter: brightness(1); }
+  45% { opacity: 0.85; filter: brightness(0.92); }
+  50% { opacity: 1; filter: brightness(1.15); }
+  55% { opacity: 0.9; filter: brightness(0.95); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.4); }
+}
+@keyframes ken-burns {
+  0% { transform: scale(1.05) translate(0, 0); }
+  100% { transform: scale(1.18) translate(-2%, -1%); }
+}
