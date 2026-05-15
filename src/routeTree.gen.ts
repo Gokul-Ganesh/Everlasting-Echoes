@@ -10,43 +10,103 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as TemplatesLuminaLoveRouteImport } from './routes/templates.lumina-love'
+import { Route as TemplatesVideoRemixRouteImport } from './routes/templates.video-remix'
+import { Route as TemplatesCinematicCreatorRouteImport } from './routes/templates.cinematic-creator'
+import { Route as TemplatesAnimatedWorldsRouteImport } from './routes/templates.animated-worlds'
+import { Route as InviteTemplateIdRouteImport } from './routes/invite/$templateId'
+import { Route as EditTemplateIdRouteImport } from './routes/edit/$templateId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TemplatesLuminaLoveRoute = TemplatesLuminaLoveRouteImport.update({
-  id: '/templates/lumina-love',
-  path: '/templates/lumina-love',
+const TemplatesVideoRemixRoute = TemplatesVideoRemixRouteImport.update({
+  id: '/templates/video-remix',
+  path: '/templates/video-remix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesCinematicCreatorRoute =
+  TemplatesCinematicCreatorRouteImport.update({
+    id: '/templates/cinematic-creator',
+    path: '/templates/cinematic-creator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TemplatesAnimatedWorldsRoute = TemplatesAnimatedWorldsRouteImport.update({
+  id: '/templates/animated-worlds',
+  path: '/templates/animated-worlds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteTemplateIdRoute = InviteTemplateIdRouteImport.update({
+  id: '/invite/$templateId',
+  path: '/invite/$templateId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EditTemplateIdRoute = EditTemplateIdRouteImport.update({
+  id: '/edit/$templateId',
+  path: '/edit/$templateId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/templates/lumina-love': typeof TemplatesLuminaLoveRoute
+  '/edit/$templateId': typeof EditTemplateIdRoute
+  '/invite/$templateId': typeof InviteTemplateIdRoute
+  '/templates/animated-worlds': typeof TemplatesAnimatedWorldsRoute
+  '/templates/cinematic-creator': typeof TemplatesCinematicCreatorRoute
+  '/templates/video-remix': typeof TemplatesVideoRemixRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/templates/lumina-love': typeof TemplatesLuminaLoveRoute
+  '/edit/$templateId': typeof EditTemplateIdRoute
+  '/invite/$templateId': typeof InviteTemplateIdRoute
+  '/templates/animated-worlds': typeof TemplatesAnimatedWorldsRoute
+  '/templates/cinematic-creator': typeof TemplatesCinematicCreatorRoute
+  '/templates/video-remix': typeof TemplatesVideoRemixRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/templates/lumina-love': typeof TemplatesLuminaLoveRoute
+  '/edit/$templateId': typeof EditTemplateIdRoute
+  '/invite/$templateId': typeof InviteTemplateIdRoute
+  '/templates/animated-worlds': typeof TemplatesAnimatedWorldsRoute
+  '/templates/cinematic-creator': typeof TemplatesCinematicCreatorRoute
+  '/templates/video-remix': typeof TemplatesVideoRemixRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/templates/lumina-love'
+  fullPaths:
+    | '/'
+    | '/edit/$templateId'
+    | '/invite/$templateId'
+    | '/templates/animated-worlds'
+    | '/templates/cinematic-creator'
+    | '/templates/video-remix'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/templates/lumina-love'
-  id: '__root__' | '/' | '/templates/lumina-love'
+  to:
+    | '/'
+    | '/edit/$templateId'
+    | '/invite/$templateId'
+    | '/templates/animated-worlds'
+    | '/templates/cinematic-creator'
+    | '/templates/video-remix'
+  id:
+    | '__root__'
+    | '/'
+    | '/edit/$templateId'
+    | '/invite/$templateId'
+    | '/templates/animated-worlds'
+    | '/templates/cinematic-creator'
+    | '/templates/video-remix'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  TemplatesLuminaLoveRoute: typeof TemplatesLuminaLoveRoute
+  EditTemplateIdRoute: typeof EditTemplateIdRoute
+  InviteTemplateIdRoute: typeof InviteTemplateIdRoute
+  TemplatesAnimatedWorldsRoute: typeof TemplatesAnimatedWorldsRoute
+  TemplatesCinematicCreatorRoute: typeof TemplatesCinematicCreatorRoute
+  TemplatesVideoRemixRoute: typeof TemplatesVideoRemixRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +118,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/templates/lumina-love': {
-      id: '/templates/lumina-love'
-      path: '/templates/lumina-love'
-      fullPath: '/templates/lumina-love'
-      preLoaderRoute: typeof TemplatesLuminaLoveRouteImport
+    '/templates/video-remix': {
+      id: '/templates/video-remix'
+      path: '/templates/video-remix'
+      fullPath: '/templates/video-remix'
+      preLoaderRoute: typeof TemplatesVideoRemixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/cinematic-creator': {
+      id: '/templates/cinematic-creator'
+      path: '/templates/cinematic-creator'
+      fullPath: '/templates/cinematic-creator'
+      preLoaderRoute: typeof TemplatesCinematicCreatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/animated-worlds': {
+      id: '/templates/animated-worlds'
+      path: '/templates/animated-worlds'
+      fullPath: '/templates/animated-worlds'
+      preLoaderRoute: typeof TemplatesAnimatedWorldsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/$templateId': {
+      id: '/invite/$templateId'
+      path: '/invite/$templateId'
+      fullPath: '/invite/$templateId'
+      preLoaderRoute: typeof InviteTemplateIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edit/$templateId': {
+      id: '/edit/$templateId'
+      path: '/edit/$templateId'
+      fullPath: '/edit/$templateId'
+      preLoaderRoute: typeof EditTemplateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +158,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  TemplatesLuminaLoveRoute: TemplatesLuminaLoveRoute,
+  EditTemplateIdRoute: EditTemplateIdRoute,
+  InviteTemplateIdRoute: InviteTemplateIdRoute,
+  TemplatesAnimatedWorldsRoute: TemplatesAnimatedWorldsRoute,
+  TemplatesCinematicCreatorRoute: TemplatesCinematicCreatorRoute,
+  TemplatesVideoRemixRoute: TemplatesVideoRemixRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

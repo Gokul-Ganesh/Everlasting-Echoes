@@ -1,0 +1,956 @@
+import { useState, useRef, useEffect } from "react";
+import { CircularGallery, type GalleryItem } from "@/components/ui/circular-gallery-2";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import floral from "@/assets/tpl-floral.jpg";
+import royal from "@/assets/tpl-royal.jpg";
+import minimal from "@/assets/tpl-minimal.jpg";
+import rustic from "@/assets/tpl-rustic.jpg";
+import garden from "@/assets/tpl-garden.jpg";
+import vintage from "@/assets/tpl-vintage.jpg";
+import peony from "@/assets/tpl-peony.jpg";
+import indian from "@/assets/tpl-indian.jpg";
+import lumina from "@/assets/tpl-lumina.jpg";
+import beach from "@/assets/tpl-beach.jpg";
+import travel from "@/assets/tpl-travel.jpg";
+import videoRemix from "@/assets/tpl-video-remix.jpg";
+import animatedWorlds from "@/assets/tpl-animated-worlds.jpg";
+import cinematicCreator from "@/assets/tpl-cinematic-creator.jpg";
+
+// ── Razorpay type declaration ──────────────────────────────────────────────────
+declare global {
+  interface Window {
+    Razorpay: new (options: RazorpayOptions) => { open: () => void };
+  }
+}
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  handler: (response: { razorpay_payment_id: string }) => void;
+  prefill?: { name?: string; email?: string; contact?: string };
+  theme?: { color?: string };
+  modal?: { ondismiss?: () => void };
+}
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+type Template = GalleryItem & {
+  id: string;
+  description: string;
+  demoPath?: string;
+  editPath?: string;
+};
+
+// ── Payment helpers ────────────────────────────────────────────────────────────
+const PAID_KEY = "ee_paid_templates"; // localStorage key
+
+function getPaidTemplates(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(PAID_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function markAsPaid(templateId: string) {
+  const paid = getPaidTemplates();
+  if (!paid.includes(templateId)) {
+    localStorage.setItem(PAID_KEY, JSON.stringify([...paid, templateId]));
+  }
+}
+
+function isPaid(templateId: string): boolean {
+  return getPaidTemplates().includes(templateId);
+}
+
+// ── Watermark Overlay ──────────────────────────────────────────────────────────
+function WatermarkOverlay() {
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-30 overflow-hidden select-none"
+      aria-hidden="true"
+    >
+      {/* Diagonal repeating watermark text */}
+      {Array.from({ length: 6 }).map((_, row) =>
+        Array.from({ length: 3 }).map((_, col) => (
+          <div
+            key={`${row}-${col}`}
+            style={{
+              position: "absolute",
+              top: `${row * 18 - 5}%`,
+              left: `${col * 34 - 5}%`,
+              transform: "rotate(-35deg)",
+              color: "rgba(255,255,255,0.22)",
+              fontSize: "1.05rem",
+              fontFamily: "serif",
+              fontStyle: "italic",
+              letterSpacing: "0.15em",
+              whiteSpace: "nowrap",
+              textShadow: "0 1px 3px rgba(0,0,0,0.4)",
+              userSelect: "none",
+            }}
+          >
+            Everlasting Echoes
+          </div>
+        ))
+      )}
+      {/* Center bold watermark */}
+      <div
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%) rotate(-35deg)",
+          color: "rgba(255,255,255,0.13)",
+          fontSize: "2rem",
+          fontFamily: "serif",
+          fontStyle: "italic",
+          letterSpacing: "0.2em",
+          whiteSpace: "nowrap",
+          textShadow: "0 2px 6px rgba(0,0,0,0.5)",
+          userSelect: "none",
+        }}
+      >
+        Everlasting Echoes
+      </div>
+    </div>
+  );
+}
+
+// ── Music Button (shown on all templates, locked until paid) ──────────────────
+interface MusicButtonProps {
+  unlocked: boolean;
+  templateId: string;
+}
+
+function MusicButton({ unlocked, templateId }: MusicButtonProps) {
+  const [playing, setPlaying] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    audioRef.current = new Audio("/music/wedding-default.mp3");
+    audioRef.current.loop = true;
+    return () => {
+      audioRef.current?.pause();
+    };
+  }, [templateId]);
+
+  const togglePlay = () => {
+    if (!unlocked) {
+      alert("🎵 Music is unlocked after purchase. Buy this template to add your own song!");
+      return;
+    }
+    if (!audioRef.current) return;
+    if (playing) {
+      audioRef.current.pause();
+      setPlaying(false);
+    } else {
+      audioRef.current.play().catch(() => {});
+      setPlaying(true);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !audioRef.current) return;
+    const url = URL.createObjectURL(file);
+    audioRef.current.pause();
+    audioRef.current.src = url;
+    audioRef.current.play().catch(() => {});
+    setPlaying(true);
+    setShowUpload(false);
+  };
+
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+      {/* Upload panel — only shown after unlock */}
+      {unlocked && showUpload && (
+        <div className="rounded-xl border border-[oklch(0.85_0.12_75/0.5)] bg-white/90 p-3 shadow-xl backdrop-blur-sm">
+          <p className="mb-2 text-xs font-medium text-[oklch(0.35_0.05_30)]">
+            Upload your song
+          </p>
+          <input
+            type="file"
+            accept="audio/*"
+            onChange={handleFileChange}
+            className="text-xs text-[oklch(0.4_0.05_30)]"
+          />
+        </div>
+      )}
+
+      <div className="flex items-center gap-2">
+        {/* Upload toggle button */}
+        {unlocked && (
+          <button
+            onClick={() => setShowUpload((p) => !p)}
+            title="Add your own music"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              background: "oklch(0.99 0.005 80)",
+              border: "2px solid oklch(0.75 0.13 75)",
+              color: "oklch(0.35 0.09 18)",
+              fontSize: "1rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+            }}
+          >
+            📂
+          </button>
+        )}
+
+        {/* Play / Lock button */}
+        <button
+          onClick={togglePlay}
+          title={
+            !unlocked
+              ? "Unlock music after purchase"
+              : playing
+              ? "Pause music"
+              : "Play music"
+          }
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: "50%",
+            background: unlocked
+              ? playing
+                ? "oklch(0.32 0.09 18)"
+                : "oklch(0.65 0.13 75)"
+              : "rgba(100,80,60,0.45)",
+            border: "2.5px solid oklch(0.75 0.13 75)",
+            color: "white",
+            fontSize: "1.4rem",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: unlocked
+              ? "0 4px 16px rgba(180,120,30,0.4)"
+              : "0 2px 8px rgba(0,0,0,0.2)",
+            transition: "all 0.2s ease",
+          }}
+        >
+          {!unlocked ? "🔒" : playing ? "⏸" : "🎵"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Payment disclaimer modal ───────────────────────────────────────────────────
+interface PaymentDisclaimerProps {
+  templateName: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+function PaymentDisclaimer({ templateName, onConfirm, onCancel }: PaymentDisclaimerProps) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="mx-4 max-w-md rounded-2xl border border-[oklch(0.85_0.12_75/0.4)] bg-[oklch(0.99_0.005_80)] p-6 shadow-2xl">
+        <div className="mb-4 text-center text-3xl">💍</div>
+        <h3 className="mb-2 text-center font-serif text-xl text-[oklch(0.22_0.05_30)]">
+          Before You Purchase
+        </h3>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <p className="font-semibold">⚠️ License Terms</p>
+          <p className="mt-1">
+            The <strong>{templateName}</strong> template license is{" "}
+            <strong>valid only until your wedding day</strong>. After your
+            marriage ceremony is complete, the editing access will expire.
+          </p>
+          <p className="mt-2 text-xs opacity-80">
+            You will retain your downloaded/shared versions. This covers the
+            online editing & customisation period only.
+          </p>
+        </div>
+        <div className="mt-5 flex gap-3">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="flex-1 bg-[oklch(0.32_0.09_18)] text-white hover:bg-[oklch(0.4_0.1_25)]"
+            onClick={onConfirm}
+          >
+            I understand — Proceed to Pay
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Razorpay loader ────────────────────────────────────────────────────────────
+function loadRazorpay(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+// ── Template data ──────────────────────────────────────────────────────────────
+const templates: Template[] = [
+  {
+    id: "lumina",
+    image: lumina,
+    text: "LuminaLove",
+    description: "A cinematic golden-hour palace invitation with parallax, countdown and floating petals.",
+  },
+  {
+    id: "animated-worlds",
+    image: animatedWorlds,
+    text: "Animated Worlds",
+    description: "A cinematic story-driven invitation — from Highland vows to a Parisian garden, chapter by chapter.",
+    demoPath: "/demos/animated-worlds/index.html",
+    editPath: "/templates/animated-worlds",
+  },
+  {
+    id: "cinematic-creator",
+    image: cinematicCreator,
+    text: "Cinematic Creator",
+    description: "Rich Indian wedding scenes — temple courtyards, elephant blessings, and mandap arrival.",
+    demoPath: "/demos/cinematic-creator/index.html",
+    editPath: "/templates/cinematic-creator",
+  },
+  {
+    id: "video-remix",
+    image: videoRemix,
+    text: "Video Remix",
+    description: "A royal palace night invitation with fireworks, floating petals and a grand ballroom reveal.",
+    demoPath: "/demos/video-remix/index.html",
+    editPath: "/templates/video-remix",
+  },
+  {
+    id: "animated-worlds-studio",
+    image: beach,
+    text: "Beach Bliss",
+    description: "A breezy Goa beach wedding invitation with sailboats, lighthouses and coastal charm.",
+    demoPath: "/demos/animated-worlds-studio/index.html",
+    editPath: "/templates/animated-worlds-studio",
+  },
+  {
+    id: "cinematic-scenes-studio",
+    image: travel,
+    text: "Around the World",
+    description: "A travel-themed wedding invitation with world landmarks, stamps and a compass rose.",
+    demoPath: "/demos/cinematic-scenes-studio/index.html",
+    editPath: "/templates/cinematic-scenes-studio",
+  },
+  {
+    id: "minimal",
+    image: minimal,
+    text: "Modern Minimalist",
+    description: "Clean serif typography on quiet ivory — understated elegance.",
+  },
+  {
+    id: "rustic",
+    image: rustic,
+    text: "Rustic Boho",
+    description: "Earthy tones, dried florals and warm hand-lettered charm.",
+  },
+  {
+    id: "garden",
+    image: garden,
+    text: "Garden Fairy",
+    description: "Whimsical greenery and fairy lights for an enchanted outdoor day.",
+  },
+  {
+    id: "vintage",
+    image: vintage,
+    text: "Classic Vintage",
+    description: "Sepia portraits, lace borders and timeless old-world romance.",
+  },
+  {
+    id: "peony",
+    image: peony,
+    text: "Peony Blush",
+    description: "Lush peonies and blush pinks for a soft, feminine reveal.",
+  },
+];
+
+// ── Themed SVG Frames (unchanged from original) ────────────────────────────────
+
+function FloralFrame() {
+  return (
+    <svg viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg"
+      className="pointer-events-none absolute inset-0 h-full w-full z-10"
+      style={{ filter: "drop-shadow(0 0 6px rgba(255,182,193,0.6))" }}>
+      <defs>
+        <linearGradient id="floralVine" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#4ade80" />
+          <stop offset="100%" stopColor="#166534" />
+        </linearGradient>
+      </defs>
+      <rect x="8" y="8" width="384" height="544" rx="6"
+        fill="none" stroke="#f9a8c9" strokeWidth="2" strokeDasharray="8 5" opacity="0.85" />
+      <rect x="15" y="15" width="370" height="530" rx="4"
+        fill="none" stroke="#fbcfe8" strokeWidth="1" opacity="0.5" />
+      {([[20,20,0],[380,20,90],[380,540,180],[20,540,270]] as [number,number,number][]).map(([cx,cy,rot],i) => (
+        <g key={i} transform={`rotate(${rot},${cx},${cy})`}>
+          {[0,45,90,135,180,225,270,315].map((a,j) => (
+            <ellipse key={j}
+              cx={cx + Math.cos(a*Math.PI/180)*14}
+              cy={cy + Math.sin(a*Math.PI/180)*14}
+              rx="7" ry="4"
+              transform={`rotate(${a},${cx+Math.cos(a*Math.PI/180)*14},${cy+Math.sin(a*Math.PI/180)*14})`}
+              fill="#fbcfe8" opacity="0.9" />
+          ))}
+          <circle cx={cx} cy={cy} r="8" fill="#f472b6" opacity="0.95" />
+          <circle cx={cx} cy={cy} r="4" fill="#db2777" />
+          <circle cx={cx+26} cy={cy+10} r="5" fill="#fda4af" opacity="0.85" />
+          <circle cx={cx+10} cy={cy+26} r="5" fill="#fda4af" opacity="0.85" />
+          <path d={`M${cx+14},${cy+6} Q${cx+38},${cy+18} ${cx+28},${cy+40}`}
+            stroke="url(#floralVine)" strokeWidth="1.5" fill="none" opacity="0.8" />
+          <path d={`M${cx+6},${cy+14} Q${cx+18},${cy+38} ${cx+40},${cy+28}`}
+            stroke="url(#floralVine)" strokeWidth="1.5" fill="none" opacity="0.8" />
+          <ellipse cx={cx+34} cy={cy+22} rx="7" ry="3.5"
+            transform={`rotate(-40,${cx+34},${cy+22})`} fill="#4ade80" opacity="0.85" />
+          <ellipse cx={cx+22} cy={cy+34} rx="7" ry="3.5"
+            transform={`rotate(50,${cx+22},${cy+34})`} fill="#4ade80" opacity="0.85" />
+        </g>
+      ))}
+      <g transform="translate(188,4)">
+        <circle cx="12" cy="10" r="6" fill="#f472b6" opacity="0.8" />
+        <circle cx="4" cy="14" r="4" fill="#fda4af" opacity="0.7" />
+        <circle cx="20" cy="14" r="4" fill="#fda4af" opacity="0.7" />
+        <path d="M12,16 Q8,28 6,36" stroke="#4ade80" strokeWidth="1.5" fill="none" />
+        <path d="M12,16 Q16,28 18,36" stroke="#4ade80" strokeWidth="1.5" fill="none" />
+      </g>
+    </svg>
+  );
+}
+
+function RoyalFrame() {
+  return (
+    <svg viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg"
+      className="pointer-events-none absolute inset-0 h-full w-full z-10"
+      style={{ filter: "drop-shadow(0 0 10px rgba(212,175,55,0.7))" }}>
+      <defs>
+        <linearGradient id="gold1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fde68a" />
+          <stop offset="40%" stopColor="#d4af37" />
+          <stop offset="100%" stopColor="#92600a" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="392" height="552" rx="8"
+        fill="none" stroke="url(#gold1)" strokeWidth="4" />
+      <rect x="11" y="11" width="378" height="538" rx="6"
+        fill="none" stroke="#d4af37" strokeWidth="1" opacity="0.6" />
+      <g transform="translate(168,0)">
+        <rect x="0" y="32" width="64" height="8" rx="3" fill="#d4af37" />
+        <polygon points="8,32 8,16 18,26 32,8 46,26 56,16 56,32" fill="#d4af37" />
+        <circle cx="32" cy="6" r="5" fill="#dc2626" />
+        <circle cx="8" cy="16" r="3.5" fill="#dc2626" />
+        <circle cx="56" cy="16" r="3.5" fill="#dc2626" />
+        <circle cx="18" cy="26" r="2.5" fill="#fbbf24" />
+        <circle cx="46" cy="26" r="2.5" fill="#fbbf24" />
+      </g>
+      <g transform="translate(168,522)">
+        <rect x="0" y="0" width="64" height="8" rx="3" fill="#d4af37" />
+        <path d="M32,8 L20,24 L32,20 L44,24 Z" fill="#d4af37" />
+        <circle cx="32" cy="26" r="4" fill="#dc2626" />
+      </g>
+      {([[8,8,0],[392,8,90],[392,552,180],[8,552,270]] as [number,number,number][]).map(([cx,cy,rot],i) => (
+        <g key={i} transform={`rotate(${rot},${cx},${cy})`}>
+          <path d={`M${cx},${cy+40} L${cx},${cy} L${cx+40},${cy}`}
+            stroke="url(#gold1)" strokeWidth="3" fill="none" />
+          <path d={`M${cx+6},${cy+30} L${cx+6},${cy+6} L${cx+30},${cy+6}`}
+            stroke="#d4af37" strokeWidth="1" fill="none" opacity="0.5" />
+          <circle cx={cx+6} cy={cy+6} r="4" fill="#d4af37" />
+          <circle cx={cx+6} cy={cy+6} r="2" fill="#fbbf24" />
+        </g>
+      ))}
+      {([[4,272],[396,272]] as [number,number][]).map(([cx,cy],i) => (
+        <g key={i} transform={`translate(${cx-10},${cy-14})`}>
+          <path d="M10,0 L20,4 L20,16 L10,22 L0,16 L0,4 Z" fill="#d4af37" opacity="0.9" />
+          <path d="M10,4 L16,7 L16,15 L10,19 L4,15 L4,7 Z" fill="#92600a" opacity="0.6" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function BeachFrame() {
+  return (
+    <svg viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg"
+      className="pointer-events-none absolute inset-0 h-full w-full z-10"
+      style={{ filter: "drop-shadow(0 0 8px rgba(56,189,248,0.5))" }}>
+      <defs>
+        <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#0369a1" stopOpacity="0.6" />
+        </linearGradient>
+        <linearGradient id="sandGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#d97706" stopOpacity="0.3" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="388" height="548" rx="4"
+        fill="none" stroke="#d97706" strokeWidth="3" strokeDasharray="12 4" opacity="0.7" />
+      <rect x="12" y="12" width="376" height="536" rx="3"
+        fill="none" stroke="#fde68a" strokeWidth="1" opacity="0.4" />
+      <path d="M0,518 Q40,506 80,518 Q120,530 160,518 Q200,506 240,518 Q280,530 320,518 Q360,506 400,518 L400,560 L0,560 Z"
+        fill="url(#oceanGrad)" />
+      <path d="M0,530 Q40,518 80,530 Q120,542 160,530 Q200,518 240,530 Q280,542 320,530 Q360,518 400,530"
+        fill="none" stroke="#7dd3fc" strokeWidth="1.5" opacity="0.6" />
+      <path d="M0,548 Q100,538 200,548 Q300,558 400,548 L400,560 L0,560 Z"
+        fill="url(#sandGrad)" />
+      {([[14,14,1],[386,14,-1],[386,526,-1],[14,526,1]] as [number,number,number][]).map(([cx,cy,flip],i) => (
+        <g key={i} transform={`scale(${flip},1) translate(${flip<0?-cx-26:cx-0},${i>=2?cy-26:cy-0})`}>
+          <path d="M13,13 Q26,4 32,13 Q36,20 28,26 Q18,30 10,22 Q4,14 13,13 Z"
+            fill="#fde68a" stroke="#d97706" strokeWidth="1" opacity="0.9" />
+          <path d="M13,13 Q20,10 24,16 Q26,22 20,24" fill="none" stroke="#d97706" strokeWidth="0.8" opacity="0.7" />
+          <path d="M13,13 Q16,16 18,20" fill="none" stroke="#d97706" strokeWidth="0.8" opacity="0.5" />
+        </g>
+      ))}
+      <g transform="translate(188,4)">
+        {[0,72,144,216,288].map((a,i) => (
+          <line key={i} x1="12" y1="12"
+            x2={12+Math.cos((a-90)*Math.PI/180)*12}
+            y2={12+Math.sin((a-90)*Math.PI/180)*12}
+            stroke="#f97316" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
+        ))}
+        <circle cx="12" cy="12" r="4" fill="#fb923c" />
+      </g>
+      {[[4,200],[392,200]].map(([cx,cy],i) => (
+        <g key={i} transform={`translate(${cx-8},${cy-20})`}>
+          <path d="M8,0 Q14,6 12,14 Q10,22 6,28 Q4,34 8,38"
+            fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
+          <circle cx="8" cy="0" r="5" fill="#7dd3fc" opacity="0.7" />
+          <circle cx="11" cy="-2" r="1.5" fill="#0c4a6e" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function TravelFrame() {
+  return (
+    <svg viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg"
+      className="pointer-events-none absolute inset-0 h-full w-full z-10"
+      style={{ filter: "drop-shadow(0 0 8px rgba(180,120,60,0.5))" }}>
+      <defs>
+        <linearGradient id="parchment" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef3c7" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="#d97706" stopOpacity="0.2" />
+        </linearGradient>
+      </defs>
+      <rect x="5" y="5" width="390" height="550" rx="3"
+        fill="none" stroke="#92400e" strokeWidth="3" opacity="0.8" />
+      <rect x="10" y="10" width="380" height="540" rx="2"
+        fill="none" stroke="#d97706" strokeWidth="1" opacity="0.5" />
+      <rect x="16" y="16" width="368" height="528" rx="2"
+        fill="none" stroke="#d97706" strokeWidth="0.5" strokeDasharray="4 3" opacity="0.4" />
+      <g transform="translate(182,6)">
+        {[0,45,90,135,180,225,270,315].map((a,i) => (
+          <polygon key={i}
+            points={`18,18 ${18+Math.cos((a-90)*Math.PI/180)*18},${18+Math.sin((a-90)*Math.PI/180)*18} ${18+Math.cos((a-90+22.5)*Math.PI/180)*8},${18+Math.sin((a-90+22.5)*Math.PI/180)*8}`}
+            fill={i%2===0?"#92400e":"#d97706"} opacity={i%2===0?0.9:0.6} />
+        ))}
+        <circle cx="18" cy="18" r="5" fill="#fef3c7" stroke="#92400e" strokeWidth="1" />
+        <circle cx="18" cy="18" r="2.5" fill="#92400e" />
+        <text x="18" y="3" textAnchor="middle" fontSize="5" fill="#92400e" fontWeight="bold">N</text>
+      </g>
+      {([[8,8],[368,8],[368,520],[8,520]] as [number,number][]).map(([cx,cy],i) => (
+        <g key={i}>
+          <rect x={cx} y={cy} width="32" height="32" rx="2"
+            fill="none" stroke="#92400e" strokeWidth="1.5" strokeDasharray="3 2" opacity="0.7" />
+          <rect x={cx+4} y={cy+4} width="24" height="24" rx="1"
+            fill="none" stroke="#d97706" strokeWidth="0.8" opacity="0.5" />
+          <circle cx={cx+16} cy={cy+16} r="8"
+            fill="none" stroke="#92400e" strokeWidth="1" opacity="0.5" />
+          <line x1={cx+8} y1={cy+16} x2={cx+24} y2={cy+16}
+            stroke="#92400e" strokeWidth="0.8" opacity="0.4" />
+        </g>
+      ))}
+      <line x1="5" y1="186" x2="50" y2="186" stroke="#d97706" strokeWidth="0.8" strokeDasharray="3 3" opacity="0.5" />
+      <line x1="350" y1="186" x2="395" y2="186" stroke="#d97706" strokeWidth="0.8" strokeDasharray="3 3" opacity="0.5" />
+      <line x1="5" y1="374" x2="50" y2="374" stroke="#d97706" strokeWidth="0.8" strokeDasharray="3 3" opacity="0.5" />
+      <line x1="350" y1="374" x2="395" y2="374" stroke="#d97706" strokeWidth="0.8" strokeDasharray="3 3" opacity="0.5" />
+      {([[4,280],[396,280]] as [number,number][]).map(([cx,cy],i) => (
+        <g key={i} transform={`translate(${cx-7},${cy-14})`}>
+          <circle cx="7" cy="7" r="7" fill="#dc2626" opacity="0.8" />
+          <circle cx="7" cy="7" r="3.5" fill="#fca5a5" opacity="0.9" />
+          <line x1="7" y1="14" x2="7" y2="26" stroke="#92400e" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+        </g>
+      ))}
+      <g transform="translate(100,534)">
+        <rect x="0" y="0" width="200" height="18" rx="2" fill="#fef3c7" opacity="0.4" stroke="#92400e" strokeWidth="0.8" />
+        <text x="100" y="13" textAnchor="middle" fontSize="7" fill="#92400e" letterSpacing="3" opacity="0.8">✦ AROUND THE WORLD ✦</text>
+      </g>
+    </svg>
+  );
+}
+
+function LuminaFrame() {
+  return (
+    <svg viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg"
+      className="pointer-events-none absolute inset-0 h-full w-full z-10"
+      style={{ filter: "drop-shadow(0 0 12px rgba(251,191,36,0.6))" }}>
+      <defs>
+        <linearGradient id="lumGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fde68a" />
+          <stop offset="50%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+        <radialGradient id="glowCenter" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.15" />
+          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#glowCenter)" />
+      <rect x="6" y="6" width="388" height="548" rx="10"
+        fill="none" stroke="url(#lumGold)" strokeWidth="3" />
+      <rect x="13" y="13" width="374" height="534" rx="8"
+        fill="none" stroke="#fde68a" strokeWidth="0.8" opacity="0.5" />
+      {([[14,14,45],[386,14,135],[386,546,225],[14,546,315]] as [number,number,number][]).map(([cx,cy,baseAngle],i) => (
+        <g key={i}>
+          {[-20,-10,0,10,20].map((offset,j) => (
+            <line key={j}
+              x1={cx} y1={cy}
+              x2={cx+Math.cos((baseAngle+offset)*Math.PI/180)*30}
+              y2={cy+Math.sin((baseAngle+offset)*Math.PI/180)*30}
+              stroke="url(#lumGold)" strokeWidth={j===2?2:1}
+              opacity={j===2?0.9:0.5} />
+          ))}
+          <circle cx={cx} cy={cy} r="5" fill="#f59e0b" />
+          <circle cx={cx} cy={cy} r="2.5" fill="#fde68a" />
+        </g>
+      ))}
+      <path d="M160,8 Q200,28 240,8" fill="none" stroke="url(#lumGold)" strokeWidth="2" opacity="0.8" />
+      <circle cx="200" cy="6" r="5" fill="#f59e0b" />
+      <circle cx="160" cy="8" r="3" fill="#f59e0b" opacity="0.7" />
+      <circle cx="240" cy="8" r="3" fill="#f59e0b" opacity="0.7" />
+      <path d="M160,552 Q200,532 240,552" fill="none" stroke="url(#lumGold)" strokeWidth="2" opacity="0.8" />
+      <circle cx="200" cy="554" r="5" fill="#f59e0b" />
+      {[140,200,280,340,420].map((y,i) => (
+        <g key={i}>
+          <circle cx="6" cy={y} r="2.5" fill="#f59e0b" opacity="0.7" />
+          <circle cx="394" cy={y} r="2.5" fill="#f59e0b" opacity="0.7" />
+        </g>
+      ))}
+      {[[60,80],[340,120],[50,440],[350,380],[200,30],[200,530]].map(([sx,sy],i) => (
+        <g key={i} transform={`translate(${sx},${sy})`}>
+          <line x1="0" y1="-8" x2="0" y2="8" stroke="#fde68a" strokeWidth="1.2" opacity="0.6" />
+          <line x1="-8" y1="0" x2="8" y2="0" stroke="#fde68a" strokeWidth="1.2" opacity="0.6" />
+          <line x1="-5" y1="-5" x2="5" y2="5" stroke="#fde68a" strokeWidth="0.8" opacity="0.4" />
+          <line x1="5" y1="-5" x2="-5" y2="5" stroke="#fde68a" strokeWidth="0.8" opacity="0.4" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function IndianFrame() {
+  return (
+    <svg viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg"
+      className="pointer-events-none absolute inset-0 h-full w-full z-10"
+      style={{ filter: "drop-shadow(0 0 8px rgba(220,38,38,0.5))" }}>
+      <defs>
+        <linearGradient id="indRed" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fbbf24" />
+          <stop offset="50%" stopColor="#dc2626" />
+          <stop offset="100%" stopColor="#991b1b" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="392" height="552" rx="2"
+        fill="none" stroke="#dc2626" strokeWidth="4" />
+      <rect x="10" y="10" width="380" height="540" rx="1"
+        fill="none" stroke="#fbbf24" strokeWidth="1.5" />
+      <rect x="16" y="16" width="368" height="528" rx="1"
+        fill="none" stroke="#dc2626" strokeWidth="0.8" opacity="0.5" />
+      <g transform="translate(175,2)">
+        <ellipse cx="25" cy="30" rx="20" ry="14" fill="#dc2626" opacity="0.9" />
+        <ellipse cx="25" cy="20" rx="10" ry="7" fill="#fbbf24" opacity="0.9" />
+        <rect x="20" y="8" width="10" height="6" rx="1" fill="#dc2626" />
+        <ellipse cx="25" cy="8" rx="8" ry="4" fill="#fbbf24" opacity="0.9" />
+        {[-30,-15,0,15,30].map((a,i) => (
+          <ellipse key={i}
+            cx={25+Math.sin(a*Math.PI/180)*10} cy={8}
+            rx="4" ry="8"
+            transform={`rotate(${a},${25+Math.sin(a*Math.PI/180)*10},8)`}
+            fill="#4ade80" opacity="0.85" />
+        ))}
+        <circle cx="25" cy="4" r="5" fill="#78350f" />
+        <circle cx="8" cy="28" r="3" fill="#fbbf24" opacity="0.8" />
+        <circle cx="42" cy="28" r="3" fill="#fbbf24" opacity="0.8" />
+      </g>
+      {([[10,10,0],[390,10,90],[390,550,180],[10,550,270]] as [number,number,number][]).map(([cx,cy,rot],i) => (
+        <g key={i} transform={`rotate(${rot},${cx},${cy})`}>
+          <path d={`M${cx+4},${cy+4} Q${cx+20},${cy+2} ${cx+28},${cy+16} Q${cx+32},${cy+28} ${cx+20},${cy+32} Q${cx+8},${cy+30} ${cx+4},${cy+20} Q${cx+2},${cy+10} ${cx+4},${cy+4} Z`}
+            fill="#dc2626" opacity="0.85" />
+          <path d={`M${cx+8},${cy+8} Q${cx+18},${cy+6} ${cx+24},${cy+16} Q${cx+26},${cy+24} ${cx+18},${cy+26} Q${cx+10},${cy+24} ${cx+8},${cy+16} Z`}
+            fill="#fbbf24" opacity="0.7" />
+          <circle cx={cx+16} cy={cy+16} r="4" fill="#dc2626" opacity="0.9" />
+          <circle cx={cx+16} cy={cy+16} r="2" fill="#fbbf24" />
+        </g>
+      ))}
+      {([[4,280],[396,280]] as [number,number][]).map(([cx,cy],i) => (
+        <g key={i} transform={`translate(${cx-10},${cy-14})`}>
+          <path d="M0,20 Q10,14 20,20 Q18,28 10,28 Q2,28 0,20 Z" fill="#fbbf24" opacity="0.9" />
+          <ellipse cx="10" cy="20" rx="6" ry="3" fill="#dc2626" opacity="0.7" />
+          <path d="M10,12 Q14,6 10,0 Q6,6 10,12 Z" fill="#fb923c" opacity="0.9" />
+          <path d="M10,10 Q12,6 10,2 Q8,6 10,10 Z" fill="#fde68a" opacity="0.9" />
+        </g>
+      ))}
+      <path d="M140,548 Q200,536 260,548" fill="none" stroke="#fbbf24" strokeWidth="1.5" opacity="0.7" />
+      <text x="200" y="556" textAnchor="middle" fontSize="10" fill="#fbbf24" opacity="0.8">✦ शुभ विवाह ✦</text>
+    </svg>
+  );
+}
+
+// Frame map by template id
+const frameMap: Record<string, React.ReactNode> = {
+  lumina: <LuminaFrame />,
+  "animated-worlds": <IndianFrame />,
+  "cinematic-creator": <RoyalFrame />,
+  "video-remix": <IndianFrame />,
+  "animated-worlds-studio": <BeachFrame />,
+  "cinematic-scenes-studio": <TravelFrame />,
+};
+
+// ── Main Component ─────────────────────────────────────────────────────────────
+export function AlbumCarousel() {
+  const [active, setActive] = useState<Template | null>(null);
+  const [paidTemplates, setPaidTemplates] = useState<string[]>(() => getPaidTemplates());
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const [paymentPending, setPaymentPending] = useState(false);
+
+  const templateIsPaid = (id: string) => paidTemplates.includes(id);
+
+  const handleBuyClick = () => {
+    setShowDisclaimer(true);
+  };
+
+  const handleDisclaimerConfirm = async () => {
+    setShowDisclaimer(false);
+    if (!active) return;
+
+    setPaymentPending(true);
+
+    const loaded = await loadRazorpay();
+    if (!loaded) {
+      alert("Failed to load payment gateway. Please check your internet connection.");
+      setPaymentPending(false);
+      return;
+    }
+
+    const options: RazorpayOptions = {
+      // ⚠️ Replace with your actual Razorpay Key ID from https://dashboard.razorpay.com
+      key: "YOUR_RAZORPAY_KEY_ID",
+      amount: 200000, // ₹2000 in paise
+      currency: "INR",
+      name: "Everlasting Echoes",
+      description: `${active.text} — Valid till your wedding day`,
+      prefill: {
+        name: "",
+        email: "",
+      },
+      theme: {
+        color: "#92400e",
+      },
+      handler: (response) => {
+        // Payment successful
+        markAsPaid(active.id);
+        setPaidTemplates(getPaidTemplates());
+        setPaymentPending(false);
+        // Small celebration alert
+        setTimeout(() => {
+          alert(`🎉 Payment successful! You can now edit the "${active.text}" template. Watermark removed!`);
+        }, 300);
+      },
+      modal: {
+        ondismiss: () => {
+          setPaymentPending(false);
+        },
+      },
+    };
+
+    new window.Razorpay(options).open();
+  };
+
+  const handleDisclaimerCancel = () => {
+    setShowDisclaimer(false);
+  };
+
+  return (
+    <section
+      id="templates"
+      className="relative overflow-hidden bg-gradient-to-b from-[oklch(0.985_0.012_80)] to-[oklch(0.95_0.03_60)] py-24"
+    >
+      {/* Payment disclaimer overlay */}
+      {showDisclaimer && active && (
+        <PaymentDisclaimer
+          templateName={active.text}
+          onConfirm={handleDisclaimerConfirm}
+          onCancel={handleDisclaimerCancel}
+        />
+      )}
+
+      <div className="mx-auto max-w-6xl px-6 text-center">
+        <p className="font-script text-3xl text-[oklch(0.65_0.13_75)]">Our Collection</p>
+        <h2 className="mt-2 font-serif text-5xl text-[oklch(0.22_0.03_25)] sm:text-6xl">
+          The <em className="text-gradient-gold">Wedding Templates</em> Album
+        </h2>
+        <p className="mx-auto mt-4 max-w-xl text-[oklch(0.45_0.03_30)]">
+          Drift through our designs — they glide gently in 3D, just like turning the pages of a love letter.
+        </p>
+      </div>
+
+      <div
+        className="relative mx-auto mt-12 h-[70vh] min-h-[420px] w-full max-w-7xl px-2 sm:h-[600px]"
+        style={{ color: "oklch(0.32 0.09 18)" }}
+      >
+        <CircularGallery
+          items={templates}
+          bend={3}
+          borderRadius={0.06}
+          scrollSpeed={2}
+          scrollEase={0.05}
+          autoRotateSpeed={0.015}
+          fontClassName="font-serif"
+          onItemClick={(i) => setActive(templates[i])}
+        />
+        <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-center text-[10px] uppercase tracking-[0.3em] text-[oklch(0.5_0.05_40)] sm:text-xs">
+          Tap any template to preview · Drag to rotate
+        </p>
+      </div>
+
+      {/* Music button — always visible, locked until paid */}
+      {active && (
+        <MusicButton
+          unlocked={templateIsPaid(active.id)}
+          templateId={active.id}
+        />
+      )}
+
+      <Dialog open={!!active} onOpenChange={(o) => !o && setActive(null)}>
+        <DialogContent className="max-w-2xl overflow-hidden border-[oklch(0.85_0.12_75/0.4)] bg-[oklch(0.99_0.005_80)] p-0">
+          {active && (
+            <>
+              <div className="relative aspect-[16/9] w-full overflow-hidden">
+                <img src={active.image} alt={active.text} className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+
+                {/* Themed frame */}
+                {frameMap[active.id] && (
+                  <div className="absolute inset-0 pointer-events-none">
+                    {frameMap[active.id]}
+                  </div>
+                )}
+
+                {/* ── WATERMARK — only shown if NOT paid ── */}
+                {!templateIsPaid(active.id) && <WatermarkOverlay />}
+
+                <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between z-20">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.3em] text-[oklch(0.92_0.1_80)]">Template</p>
+                    <h3 className="font-serif text-3xl text-white">{active.text}</h3>
+                  </div>
+                  {!templateIsPaid(active.id) && (
+                    <span className="rounded-full bg-[oklch(0.85_0.12_75)] px-4 py-1.5 font-serif text-lg text-[oklch(0.2_0.05_30)]">
+                      ₹2000
+                    </span>
+                  )}
+                  {templateIsPaid(active.id) && (
+                    <span className="rounded-full bg-green-100 px-4 py-1.5 font-serif text-sm text-green-800 border border-green-300">
+                      ✓ Purchased
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-6">
+                <DialogHeader>
+                  <DialogTitle className="sr-only">{active.text}</DialogTitle>
+                  <DialogDescription className="text-base text-[oklch(0.35_0.03_30)]">
+                    {active.description}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  {/* View Demo button */}
+                  {active.demoPath ? (
+                    <Button
+                      asChild
+                      className="flex-1 bg-[oklch(0.32_0.09_18)] text-[oklch(0.96_0.02_85)] hover:bg-[oklch(0.4_0.1_25)]"
+                    >
+                      <a href={active.demoPath} target="_blank" rel="noreferrer noopener">
+                        ▶ View Demo
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button disabled className="flex-1">
+                      Demo coming soon
+                    </Button>
+                  )}
+
+                  {/* Buy / Edit button */}
+                  {templateIsPaid(active.id) ? (
+                    // ── EDIT BUTTON (after payment) ──
+                    <Button
+                      asChild
+                      className="flex-1 bg-green-700 text-white hover:bg-green-800"
+                    >
+                      <a
+                        href={active.editPath || active.demoPath || "#"}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                      >
+                        ✏️ Edit Template
+                      </a>
+                    </Button>
+                  ) : (
+                    // ── BUY BUTTON (before payment) ──
+                    <Button
+                      variant="outline"
+                      disabled={paymentPending}
+                      onClick={handleBuyClick}
+                      className="flex-1 border-[oklch(0.65_0.13_75)] text-[oklch(0.32_0.09_18)] hover:bg-[oklch(0.95_0.05_75)]"
+                    >
+                      {paymentPending ? "Processing…" : "Buy for ₹2000"}
+                    </Button>
+                  )}
+                </div>
+
+                {/* License note */}
+                {!templateIsPaid(active.id) && (
+                  <p className="mt-3 text-center text-xs text-[oklch(0.55_0.05_40)]">
+                    🔒 Watermark removed · ✏️ Edit unlocked · 🎵 Music unlocked — after purchase
+                  </p>
+                )}
+                {templateIsPaid(active.id) && (
+                  <p className="mt-3 text-center text-xs text-green-700">
+                    ✅ Full access unlocked — watermark removed, editing & music enabled
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
